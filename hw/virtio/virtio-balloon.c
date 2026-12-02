@@ -80,6 +80,8 @@ static bool virtio_balloon_inhibited(void)
             migration_in_bg_snapshot();
 }
 
+static unsigned long total_missed_subpages;
+
 static void balloon_inflate_page(VirtIOBalloon *balloon,
                                  MemoryRegion *mr, hwaddr mr_offset,
                                  PartiallyBalloonedPage *pbp)
@@ -120,6 +122,9 @@ static void balloon_inflate_page(VirtIOBalloon *balloon,
                (rb_offset - rb_aligned_offset);
 
     if (pbp->bitmap && !virtio_balloon_pbp_matches(pbp, base_gpa)) {
+	total_missed_subpages += bitmap_count_one(pbp->bitmap, subpages);
+	fprintf(stdout, "%s: total_missed_subpages=0x%lx\n", __func__, total_missed_subpages);
+
         /* We've partially ballooned part of a host page, but now
          * we're trying to balloon part of a different one.  Too hard,
          * give up on the old partial page */
